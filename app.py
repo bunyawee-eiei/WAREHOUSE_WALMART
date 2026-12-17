@@ -302,5 +302,8 @@ elif menu == "5. Shipping Management":
 
     c1, c2 = st.columns(2)
     with c1:
-        ship_mode_df = filtered_df.groupby('ship_mode').agg(
-            orders
+       ship_mode_df = filtered_df.groupby('ship_mode').agg(
+            orders=('order_id', 'nunique'),
+            avg_cost=('shipping_cost', 'mean'),
+            avg_days=('shipping_days', 'mean')
+        ).reset_index()
