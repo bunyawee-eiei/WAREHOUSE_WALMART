@@ -302,8 +302,146 @@ elif menu == "5. Shipping Management":
 
     c1, c2 = st.columns(2)
     with c1:
-       ship_mode_df = filtered_df.groupby('ship_mode').agg(
+        ship_mode_df = filtered_df.groupby('ship_mode').agg(
             orders=('order_id', 'nunique'),
             avg_cost=('shipping_cost', 'mean'),
             avg_days=('shipping_days', 'mean')
         ).reset_index()
+        fig_mode = px.bar(
+            ship_mode_df, x='ship_mode', y='avg_cost',
+            title="Average Shipping Cost by Ship Mode",
+            color='ship_mode', color_discrete_sequence=PALETTE
+        )
+        fig_mode.update_layout(plot_bgcolor='white', paper_bgcolor='white', showlegend=False)
+        st.plotly_chart(fig_mode, use_container_width=True)
+
+    with c2:
+        prio_df = filtered_df.groupby('order_priority')['order_id'].nunique().reset_index(name='orders')
+        fig_prio = px.pie(
+            prio_df, values='orders', names='order_priority', hole=0.45,
+            title="Orders by Priority", color_discrete_sequence=PALETTE
+        )
+        fig_prio.update_layout(paper_bgcolor='white')
+        st.plotly_chart(fig_prio, use_container_width=True)
+
+    ship_table = filtered_df[[
+        'order_id', 'order_date', 'ship_date', 'shipping_days',
+        'ship_mode', 'order_priority', 'shipping_cost', 'city', 'state', 'region'
+    ]].sort_values('ship_date', ascending=False)
+    st.dataframe(ship_table.head(500), use_container_width=True, hide_index=True)
+
+# 6. Data Analytics
+elif menu == "6. Data Analytics":
+    st.title("Data Analytics")
+    st.caption("วิเคราะห์ยอดขายตามสินค้า ประเภทสินค้า ลูกค้า พื้นที่ และช่วงเวลา")
+
+    total_sales = filtered_df['sales'].sum()
+    total_profit = filtered_df['profit'].sum()
+    profit_margin = (total_profit / total_sales * 100) if total_sales > 0 else 0
+    avg_days = filtered_df['shipping_days'].mean()
+
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Total Sales", f"${total_sales/1_000_000:.2f} M")
+    k2.metric("Total Profit", f"${total_profit/1_000:.1f} K")
+    k3.metric("Profit Margin", f"{profit_margin:.2f}%")
+    k4.metric("Avg. Shipping Time", f"{avg_days:.1f} DAYS")
+
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    a1, a2 = st.columns(2)
+    with a1:
+        seg_prof = filtered_df.groupby('customer_segment')['profit'].sum().reset_index()
+        fig_sp = px.pie(
+            seg_prof, values='profit', names='customer_segment', hole=0.55,
+            title="Profit by Customer Segment", color_discrete_sequence=PALETTE
+        )
+        fig_sp.update_layout(paper_bgcolor='white')
+        st.plotly_chart(fig_sp, use_container_width=True)
+
+    with a2:
+        disc_prof = filtered_df.groupby('discount')['profit'].sum().reset_index().sort_values('discount')
+        fig_dp = px.bar(
+            disc_prof, x='discount', y='profit',
+            title="Profitability by Discount",
+            color_discrete_sequence=['#5c85ad']
+        )
+        fig_dp.update_layout(plot_bgcolor='white', paper_bgcolor='white')
+        st.plotly_chart(fig_dp, use_container_width=True)
+
+    b1, b2, b3 = st.columns(3)
+    with b1:
+        worst_sub = filtered_df.groupby('product_sub_category')['profit'].sum().reset_index().sort_values('profit').head(7)
+        fig_worst = px.bar(
+            worst_sub, x='profit', y='product_sub_category', orientation='h',
+            title="Worst Performing Sub-Categories",
+            color_discrete_sequence=['#3a5a78']
+        )
+        fig_worst.update_layout(plot_bgcolor='white', paper_bgcolor='white')
+        st.plotly_chart(fig_worst, use_container_width=True)
+
+    with b2:
+        ship_sales = filtered_df.groupby('ship_mode')['sales'].sum().reset_index()
+        fig_ss = px.pie(
+            ship_sales, values='sales', names='ship_mode', hole=0.55,
+            title="Sales by Shipping Mode", color_discrete_sequence=PALETTE
+        )
+        fig_ss.update_layout(paper_bgcolor='white')
+        st.plotly_chart(fig_ss, use_container_width=True)
+
+    with b3:
+        state_sales = filtered_df.groupby('state')['sales'].sum().reset_index().sort_values('sales', ascending=False).head(10)
+        fig_st = px.bar(
+            state_sales, x='sales', y='state', orientation='h',
+            title="Top 10 Sales by State",
+            color_discrete_sequence=['#ffd166']
+        )
+        fig_st.update_layout(plot_bgcolor='white', paper_bgcolor='white', yaxis={'categoryorder': 'total ascending'})
+        st.plotly_chart(fig_st, use_container_width=True)
+
+# 7. Reports
+elif menu == "7. Reports":
+    st.title("Reports")
+    st.caption("สร้างรายงานสรุปยอดขายและผลประกอบการ พร้อมส่งออกเป็นไฟล์ CSV")
+
+    report_type = st.selectbox(
+        "เลือกรูปแบบรายงาน",
+        [
+            "สรุปยอดขายตามหมวดหมู่สินค้า (Category & Sub-Category)",
+            "สรุปยอดขายตามภูมิภาคและรัฐ (Region & State)",
+            "สรุปยอดขายรายปีและไตรมาส (Year & Quarter)"
+        ]
+    )
+
+    if report_type == "สรุปยอดขายตามหมวดหมู่สินค้า (Category & Sub-Category)":
+        report_df = filtered_df.groupby(['product_category', 'product_sub_category']).agg(
+            orders=('order_id', 'nunique'),
+            quantity=('order_quantity', 'sum'),
+            sales=('sales', 'sum'),
+            profit=('profit', 'sum'),
+            avg_discount=('discount', 'mean')
+        ).reset_index().sort_values('sales', ascending=False)
+    elif report_type == "สรุปยอดขายตามภูมิภาคและรัฐ (Region & State)":
+        report_df = filtered_df.groupby(['region', 'state']).agg(
+            orders=('order_id', 'nunique'),
+            quantity=('order_quantity', 'sum'),
+            sales=('sales', 'sum'),
+            profit=('profit', 'sum'),
+            shipping_cost=('shipping_cost', 'sum')
+        ).reset_index().sort_values('sales', ascending=False)
+    else:
+        report_df = filtered_df.groupby(['year', 'quarter']).agg(
+            orders=('order_id', 'nunique'),
+            quantity=('order_quantity', 'sum'),
+            sales=('sales', 'sum'),
+            profit=('profit', 'sum')
+        ).reset_index().sort_values(['year', 'quarter'])
+
+    st.dataframe(report_df, use_container_width=True, hide_index=True)
+
+    csv_data = report_df.to_csv(index=False).encode('utf-8-sig')
+    st.download_button(
+        label="📥 ดาวน์โหลดรายงาน (Export CSV)",
+        data=csv_data,
+        file_name="walmart_sales_report.csv",
+        mime="text/csv"
+    )
