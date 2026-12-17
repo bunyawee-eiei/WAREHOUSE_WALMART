@@ -54,7 +54,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ชุดสีกราฟโทน Lighter Air Blue & Soft Golden
-PALETTE = ['#3a5a78', '#5c85ad', '#8bb0d1', '#ffd166', '#f4b942', '#b5d0e6', '#ffe699']
+PALETTE = ['#3a5a78', '#ffd166', '#5c85ad', '#f4b942', '#8bb0d1', '#b5d0e6', '#ffe699']
 
 # ดึงข้อมูลจาก DuckDB
 @st.cache_data
