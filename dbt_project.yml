@@ -1,0 +1,16 @@
+name: 'walmart_dw'
+version: '1.0.0'
+config-version: 2
+
+profile: 'walmart_dw'
+
+model-paths: ["models"]
+
+models:
+  walmart_dw:
+    staging:
+      +materialized: view
+      +schema: staging
+    warehouse:
+      +materialized: table
+      +schema: warehouse

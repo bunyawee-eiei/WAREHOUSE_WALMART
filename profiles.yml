@@ -1,0 +1,7 @@
+walmart_dw:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: 'walmart_dw.duckdb'
+      threads: 4
